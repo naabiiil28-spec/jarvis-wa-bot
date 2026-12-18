@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>J.A.R.V.I.S Mark-VII Command Center</title>
+<style>
+  :root {
+    --bg: #020810;
+    --panel: rgba(6, 18, 32, 0.72);
+    --border: rgba(0, 229, 255, 0.22);
+    --cyan: #00e5ff;
+    --cyan-glow: rgba(0, 229, 255, 0.55);
+    --blue: #0077ff;
+    --green: #00ff9d;
+    --amber: #ffb800;
+    --red: #ff3355;
+    --text: #cbeeff;
+    --muted: #5e8ca6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; font-family: 'Segoe UI', system-ui, sans-serif; }
+  body {
+    background: radial-gradient(ellipse at 50% 48%, #071e36 0%, #030c17 58%, #010409 100%);
+    color: var(--text);
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    padding: 12px 16px;
+    position: relative;
+  }
+  /* Scanline & Micro-Grid Realistis */
+  body::before {
+    content: ""; position: fixed; inset: 0;
+    background-image:
+      radial-gradient(rgba(0, 229, 255, 0.12) 1px, transparent 1px),
+      linear-gradient(rgba(0, 229, 255, 0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 229, 255, 0.025) 1px, transparent 1px);
+    background-size: 40px 40px, 20px 20px, 20px 20px;
+    pointer-events: none;
+  }
+  body::after {
+    content: ""; position: fixed; inset: 0;
+    background: linear-gradient(180deg, rgba(0,229,255,0.03) 0%, transparent 50%, rgba(0,0,0,0.45) 100%);
+    pointer-events: none;
+  }
+
+  /* HEADER BAR */
+  .topbar {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 18px;
+    background: linear-gradient(90deg, rgba(6,22,38,0.9), rgba(10,32,54,0.65), rgba(6,22,38,0.9));
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.6), inset 0 0 15px rgba(0,229,255,0.06);
+    z-index: 2;
+  }
+  .brand-group { display: flex; align-items: center; gap: 14px; }
+  .brand-logo {
+    font-size: 18px; font-weight: 800; letter-spacing: 6px; color: #fff;
+    text-shadow: 0 0 10px var(--cyan), 0 0 22px var(--blue);
+  }
+  .sys-pill {
+    display: flex; align-items: center; gap: 7px;
+    padding: 3px 11px; border-radius: 3px; font-size: 10px; font-weight: 700; letter-spacing: 1.8px;
+    border: 1px solid rgba(0,255,157,0.45); color: var(--green); background: rgba(0,255,157,0.07);
+    transition: all 0.3s ease;
+  }
+  .sys-pill.offline { border-color: rgba(255,51,85,0.5); color: var(--red); background: rgba(255,51,85,0.08); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; animation: blink 1.6s infinite; }
+  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+  .top-center { font-size: 11px; letter-spacing: 2.5px; color: var(--muted); font-weight: 600; }
+  .clock-wrap { text-align: right; display: flex; align-items: center; gap: 16px; }
+  .clock-time { font-family: 'Consolas', monospace; font-size: 20px; font-weight: 700; color: #fff; letter-spacing: 2px; text-shadow: 0 0 10px rgba(0,229,255,0.4); }
+  .clock-date { font-size: 10px; letter-spacing: 1px; color: #7bb4d4; text-transform: uppercase; }
+
+  /* 3-COLUMN WORKSPACE */
+  .workspace {
+    flex: 1; display: grid; grid-template-columns: 285px 1fr 295px; gap: 12px; margin-top: 12px; min-height: 0; z-index: 2;
+  }
+  .col { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+
+  /* HUD CARD WITH CORNER BRACKETS */
+  .hud-box {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px 14px;
+    position: relative;
+    backdrop-filter: blur(12px);
+    box-shadow: inset 0 0 24px rgba(0, 180, 255, 0.04), 0 6px 20px rgba(0,0,0,0.45);
+  }
+  .hud-box::before, .hud-box::after {
+    content: ""; position: absolute; width: 10px; height: 10px; border-color: var(--cyan); border-style: solid; pointer-events: none;
+  }
+  .hud-box::before { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+  .hud-box::after { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
+
+  .box-hdr {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 10px; font-weight: 700; letter-spacing: 2px; color: var(--cyan);
+    border-bottom: 1px solid rgba(0,229,255,0.14); padding-bottom: 6px; margin-bottom: 10px;
+  }
+  .box-tag { font-size: 9px; color: var(--muted); letter-spacing: 1px; }
+
+  /* TELEMETRY GAUGES */
+  .gauges { display: flex; justify-content: space-around; margin: 4px 0 10px; }
+  .g-item { text-align: center; position: relative; }
+  .g-item svg { width: 82px; height: 82px; transform: rotate(-90deg); }
+  .g-item circle { fill: none; stroke-width: 5.5; }
+  .g-bg { stroke: rgba(0,229,255,0.1); }
+  .g-fg { stroke: var(--cyan); stroke-dasharray: 214; stroke-dashoffset: 214; transition: stroke-dashoffset 0.7s cubic-bezier(0.22, 1, 0.36, 1); filter: drop-shadow(0 0 5px var(--cyan)); }
+  .g-num { position: absolute; top: 29px; left: 0; right: 0; font-family: 'Consolas', monospace; font-size: 15px; font-weight: 700; color: #fff; }
+  .g-lbl { font-size: 9.5px; letter-spacing: 1.5px; color: var(--muted); margin-top: 2px; }
+
+  .kv { display: flex; justify-content: space-between; font-size: 11px; padding: 5px 8px; margin-bottom: 5px; background: rgba(0,229,255,0.04); border-left: 2px solid var(--cyan); }
+  .kv span:first-child { color: #8ab8d0; }
+  .kv span:last-child { font-family: 'Consolas', monospace; font-weight: 700; color: #fff; }
+
+  /* WEATHER & PRAYER WIDGETS */
+  .weather-main { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .temp-big { font-family: 'Consolas', monospace; font-size: 28px; font-weight: 700; color: #fff; text-shadow: 0 0 12px rgba(0,229,255,0.4); }
+  .weather-desc { text-align: right; font-size: 11px; color: #9cd4ee; }
+  .weather-sub { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 10.5px; }
+  .w-chip { background: rgba(0,229,255,0.05); padding: 5px 8px; border-radius: 3px; display: flex; justify-content: space-between; }
+
+  /* CENTER REACTOR HUD (HIGH-PRECISION SVG) */
+  .center-stage {
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    padding: 14px; position: relative;
+  }
+  .reactor-wrap {
+    position: relative; width: 320px; height: 320px; display: flex; align-items: center; justify-content: center; margin: auto;
+  }
+  .reactor-svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 14px rgba(0, 210, 255, 0.35)); }
+  .spin-slow-cw { transform-origin: 200px 200px; animation: rotCW 28s linear infinite; }
+  .spin-med-ccw { transform-origin: 200px 200px; animation: rotCCW 16s linear infinite; }
+  .spin-fast-cw { transform-origin: 200px 200px; animation: rotCW 9s linear infinite; }
+  .pulse-ring { transform-origin: 200px 200px; animation: coreBreath 3.2s ease-in-out infinite; }
+  @keyframes rotCW { 100% { transform: rotate(360deg); } }
+  @keyframes rotCCW { 100% { transform: rotate(-360deg); } }
+  @keyframes coreBreath {
+    0%, 100% { transform: scale(1); opacity: 0.92; }
+    50% { transform: scale(1.03); opacity: 1; }
+  }
+
+  .reactor-center-text {
+    position: absolute; text-align: center; pointer-events: none;
+  }
+  .rc-name {
+    font-size: 21px; font-weight: 800; letter-spacing: 3px; color: #e6fbff;
+    text-shadow: 0 0 10px #00e5ff, 0 0 22px #0088ff;
+  }
+  .rc-sub { font-size: 9.5px; letter-spacing: 2px; color: var(--cyan); margin-top: 3px; font-weight: 700; }
+
+  /* AUDIO WAVEFORM BAR */
+  .wave-bar { display: flex; align-items: center; justify-content: center; gap: 3px; height: 22px; margin-bottom: 8px; }
+  .wave-bar span {
+    width: 3px; height: 6px; background: var(--cyan); border-radius: 2px; opacity: 0.7;
+    animation: waveAnim 1.2s ease-in-out infinite;
+  }
+  .wave-bar span:nth-child(odd) { animation-duration: 0.9s; background: var(--green); }
+  .wave-bar span:nth-child(3n) { animation-duration: 1.4s; }
+  @keyframes waveAnim { 0%, 100% { height: 5px; } 50% { height: 20px; } }
+
+  /* BOTTOM DOCK ACTIONS */
+  .dock {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: 100%;
+  }
+  .dock-btn {
+    padding: 9px 6px; background: rgba(0, 229, 255, 0.06); border: 1px solid rgba(0, 229, 255, 0.3);
+    border-radius: 4px; color: #fff; font-size: 10px; font-weight: 700; letter-spacing: 1px;
+    cursor: pointer; text-align: center; transition: all 0.22s ease;
+  }
+  .dock-btn:hover { background: rgba(0, 229, 255, 0.22); border-color: var(--cyan); box-shadow: 0 0 14px rgba(0,229,255,0.35); transform: translateY(-2px); }
+  .dock-btn.start:hover { border-color: var(--green); background: rgba(0,255,157,0.18); box-shadow: 0 0 14px rgba(0,255,157,0.35); }
+  .dock-btn.restart:hover { border-color: var(--amber); background: rgba(255,184,0,0.18); box-shadow: 0 0 14px rgba(255,184,0,0.35); }
+  .dock-btn.stop:hover { border-color: var(--red); background: rgba(255,51,85,0.22); box-shadow: 0 0 14px rgba(255,51,85,0.4); }
+
+  /* RIGHT PANEL: SUBSYSTEMS & LOGS */
+  .sub-list { display: flex; flex-direction: column; gap: 5px; }
+  .sub-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 5px 8px; background: rgba(0, 229, 255, 0.04); border-radius: 3px; font-size: 11px;
+  }
+  .sub-ok { color: var(--green); font-family: 'Consolas', monospace; font-size: 10px; font-weight: 700; }
+
+  .term-log {
+    flex: 1; background: rgba(1, 6, 13, 0.85); border: 1px solid rgba(0,229,255,0.16);
+    border-radius: 4px; padding: 8px; font-family: 'Consolas', monospace; font-size: 10.5px;
+    color: #7ee8fa; overflow-y: auto; min-height: 0;
+  }
+  .t-line { margin-bottom: 4px; line-height: 1.35; border-bottom: 1px solid rgba(0,229,255,0.05); padding-bottom: 3px; }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand-group">
+      <div class="brand-logo">J.A.R.V.I.S</div>
+      <div id="sysPill" class="sys-pill"><span class="dot"></span><span id="sysText">INITIALIZING</span></div>
+    </div>
+    <div class="top-center">STARK NEURAL COMMAND INTERFACE  //  SOUTH TANGERANG NODE</div>
+    <div class="clock-wrap">
+      <div>
+        <div id="clockTime" class="clock-time">00:00:00</div>
+        <div id="clockDate" class="clock-date">LOADING...</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="workspace">
+    <!-- LEFT COLUMN -->
+    <div class="col">
+      <div class="hud-box">
+        <div class="box-hdr"><span>SYSTEM TELEMETRY</span><span class="box-tag">REALTIME</span></div>
+        <div class="gauges">
+          <div class="g-item">
+            <svg><circle class="g-bg" cx="41" cy="41" r="34"></circle><circle id="cpuRing" class="g-fg" cx="41" cy="41" r="34"></circle></svg>
+            <div id="cpuVal" class="g-num">0%</div>
+            <div class="g-lbl">CPU CORE</div>
+          </div>
+          <div class="g-item">
+            <svg><circle class="g-bg" cx="41" cy="41" r="34"></circle><circle id="ramRing" class="g-fg" cx="41" cy="41" r="34"></circle></svg>
+            <div id="ramVal" class="g-num">0%</div>
+            <div class="g-lbl">MEMORY</div>
+          </div>
+        </div>
+        <div class="kv"><span>Active Node Engine</span><span id="nodeCnt">0 Process</span></div>
+        <div class="kv"><span>Host Number</span><span>+62 856-9182-2518</span></div>
+        <div class="kv"><span>Security Protocol</span><span>Dual-Owner Lock</span></div>
+      </div>
+
+      <div class="hud-box">
+        <div class="box-hdr"><span>ATMOSPHERIC SENSOR</span><span class="box-tag">TANGSEL</span></div>
+        <div class="weather-main">
+          <div id="wTemp" class="temp-big">--°C</div>
+          <div class="weather-desc">
+            <div id="wCond" style="font-weight:700; color:#fff;">Scanning...</div>
+            <div>South Tangerang, ID</div>
+          </div>
+        </div>
+        <div class="weather-sub">
+          <div class="w-chip"><span>Humidity</span><b id="wHum">--%</b></div>
+          <div class="w-chip"><span>Wind</span><b id="wWind">-- km/h</b></div>
+        </div>
+      </div>
+
+      <div class="hud-box" style="flex:1;">
+        <div class="box-hdr"><span>PRAYER TELEMETRY</span><span class="box-tag">ALADHAN</span></div>
+        <div class="kv"><span>Subuh</span><span id="pSubuh">--:--</span></div>
+        <div class="kv"><span>Dzuhur</span><span id="pDzuhur">--:--</span></div>
+        <div class="kv"><span>Ashar</span><span id="pAshar">--:--</span></div>
+        <div class="kv"><span>Maghrib</span><span id="pMaghrib">--:--</span></div>
+        <div class="kv" style="margin-bottom:0;"><span>Isya</span><span id="pIsya">--:--</span></div>
+      </div>
+    </div>
+
+    <!-- CENTER COLUMN: HIGH-PRECISION ARC REACTOR -->
+    <div class="hud-box center-stage">
+      <div class="box-hdr" style="width:100%;"><span>MARK-VII ARC REACTOR CORE</span><span class="box-tag">69 MODULES LOADED</span></div>
+      <div class="reactor-wrap">
+        <svg class="reactor-svg" viewBox="0 0 400 400">
+          <defs>
+            <radialGradient id="coreGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#00e5ff" stop-opacity="0.35"/>
+              <stop offset="65%" stop-color="#0066cc" stop-opacity="0.1"/>
+              <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <circle cx="200" cy="200" r="190" fill="url(#coreGlow)"/>
+
+          <!-- Outer Segmented Ring (Spin CW) -->
+          <g class="spin-slow-cw">
+            <circle cx="200" cy="200" r="184" fill="none" stroke="rgba(0,229,255,0.28)" stroke-width="1.5"/>
+            <circle cx="200" cy="200" r="176" fill="none" stroke="#00e5ff" stroke-width="5" stroke-dasharray="65 45 25 45 90 50" stroke-linecap="round"/>
+            <circle cx="200" cy="200" r="166" fill="none" stroke="rgba(0,229,255,0.4)" stroke-width="1.5" stroke-dasharray="4 10"/>
+          </g>
+
+          <!-- Precision Degree Ticks & Capsule Nodes (Spin CCW) -->
+          <g class="spin-med-ccw">
+            <circle cx="200" cy="200" r="152" fill="none" stroke="#00e5ff" stroke-width="2" stroke-dasharray="140 60 80 60"/>
+            <circle cx="200" cy="200" r="142" fill="none" stroke="rgba(0,229,255,0.65)" stroke-width="7" stroke-dasharray="3 6"/>
+            <!-- Power Segment Arcs Left & Right -->
+            <circle cx="200" cy="200" r="126" fill="none" stroke="#00e5ff" stroke-width="9" stroke-dasharray="5 5" stroke-dashoffset="15" opacity="0.85"/>
+          </g>
+
+          <!-- Inner Precision Ring (Spin Fast CW) -->
+          <g class="spin-fast-cw">
+            <circle cx="200" cy="200" r="108" fill="none" stroke="rgba(0,229,255,0.5)" stroke-width="2" stroke-dasharray="30 15 10 15"/>
+            <circle cx="200" cy="200" r="98" fill="none" stroke="#00e5ff" stroke-width="3.5" stroke-dasharray="85 35"/>
+          </g>
+
+          <!-- Core Housing -->
+          <g class="pulse-ring">
+            <circle cx="200" cy="200" r="84" fill="rgba(2,14,28,0.9)" stroke="#00e5ff" stroke-width="4"/>
+            <circle cx="200" cy="200" r="76" fill="none" stroke="rgba(0,229,255,0.35)" stroke-width="1"/>
+          </g>
+        </svg>
+
+        <div class="reactor-center-text">
+          <div class="rc-name">J.A.R.V.I.S</div>
+          <div id="coreSub" class="rc-sub">ONLINE</div>
+        </div>
+      </div>
+
+      <div style="width:100%;">
+        <div class="wave-bar">
+          <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <div class="dock">
+          <button class="dock-btn start" onclick="sendAction('start')">&#9654; START BOT</button>
+          <button class="dock-btn restart" onclick="sendAction('restart')">&#8635; RESTART</button>
+          <button class="dock-btn stop" onclick="sendAction('stop')">&#9632; STOP BOT</button>
+          <button class="dock-btn" onclick="sendAction('audit')">&#9881; DEEP AUDIT</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT COLUMN -->
+    <div class="col">
+      <div class="hud-box">
+        <div class="box-hdr"><span>NEURAL SUBSYSTEMS</span><span class="box-tag">69 ACTIVE</span></div>
+        <div class="sub-list">
+          <div class="sub-item"><span>WhatsApp Socket (Baileys)</span><span class="sub-ok">[ READY ]</span></div>
+          <div class="sub-item"><span>Google Gemini AI Core</span><span class="sub-ok">[ LINKED ]</span></div>
+          <div class="sub-item"><span>FFmpeg Audio/Video Engine</span><span class="sub-ok">[ ONLINE ]</span></div>
+          <div class="sub-item"><span>yt-dlp Media Extractor</span><span class="sub-ok">[ v2026 ]</span></div>
+          <div class="sub-item"><span>Anti-Delete & Whitelist</span><span class="sub-ok">[ ARMED ]</span></div>
+        </div>
+      </div>
+
+      <div class="hud-box" style="flex:1; display:flex; flex-direction:column; min-height:0;">
+        <div class="box-hdr"><span>LIVE ACTIVITY TERMINAL</span><span class="box-tag">LOG</span></div>
+        <div id="logBox" class="term-log"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  function addLog(msg) {
+    const box = document.getElementById('logBox');
+    const now = new Date().toTimeString().split(' ')[0];
+    const div = document.createElement('div');
+    div.className = 't-line';
+    div.textContent = '[' + now + '] ' + msg;
+    box.prepend(div);
+    if (box.children.length > 30) box.removeChild(box.lastChild);
+  }
+
+  function updateClock() {
+    const now = new Date();
+    document.getElementById('clockTime').textContent = now.toTimeString().split(' ')[0];
+    document.getElementById('clockDate').textContent = now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' });
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  function setGauge(ringId, valId, pct) {
+    const circ = 214;
+    const offset = circ - (circ * Math.min(100, Math.max(0, pct))) / 100;
+    document.getElementById(ringId).style.strokeDashoffset = offset;
+    document.getElementById(valId).textContent = pct + '%';
+  }
+
+  async function loadExternalWidgets() {
+    try {
+      const w = await fetch('https://wttr.in');
+      const wj = await w.json();
+      const cur = wj.current_condition[0];
+      document.getElementById('wTemp').textContent = cur.temp_C + '°C';
+      document.getElementById('wCond').textContent = cur.weatherDesc[0].value;
+      document.getElementById('wHum').textContent = cur.humidity + '%';
+      document.getElementById('wWind').textContent = cur.windspeedKmph + ' km/h';
+      addLog('Atmospheric sensor synced (' + cur.temp_C + '°C).');
+    } catch (e) {}
+
+    try {
+      const p = await fetch('https://aladhan.com');
+      const pj = await p.json();
+      const t = pj.data.timings;
+      document.getElementById('pSubuh').textContent = t.Fajr;
+      document.getElementById('pDzuhur').textContent = t.Dhuhr;
+      document.getElementById('pAshar').textContent = t.Asr;
+      document.getElementById('pMaghrib').textContent = t.Maghrib;
+      document.getElementById('pIsya').textContent = t.Isha;
+      addLog('Prayer schedule telemetry synchronized.');
+    } catch (e) {}
+  }
+
+  async function pollTelemetry() {
+    try {
+      const r = await fetch('/api/status');
+      const d = await r.json();
+      setGauge('cpuRing', 'cpuVal', d.cpu);
+      setGauge('ramRing', 'ramVal', d.ram);
+      document.getElementById('nodeCnt').textContent = d.nodes + ' Active';
+
+      const pill = document.getElementById('sysPill');
+      const txt = document.getElementById('sysText');
+      const sub = document.getElementById('coreSub');
+      if (d.nodes > 0) {
+        pill.className = 'sys-pill';
+        txt.textContent = 'SYSTEM ONLINE';
+        sub.textContent = 'ONLINE (' + d.nodes + ' ENGINE)';
+        sub.style.color = '#00ff9d';
+      } else {
+        pill.className = 'sys-pill offline';
+        txt.textContent = 'SYSTEM OFFLINE';
+        sub.textContent = 'STANDBY / OFF';
+        sub.style.color = '#ff3355';
+      }
+    } catch (e) {}
+  }
+
+  setInterval(pollTelemetry, 2000);
+  pollTelemetry();
+  loadExternalWidgets();
+  addLog('J.A.R.V.I.S Mark-VII HUD initialized.');
+
+  async function sendAction(act) {
+    addLog('Executing protocol: ' + act.toUpperCase() + '...');
+    try {
+      const r = await fetch('/api/action?cmd=' + act);
+      const d = await r.json();
+      addLog(d.message);
+      setTimeout(pollTelemetry, 700);
+    } catch (e) {
+      addLog('Protocol error: ' + e.message);
+    }
+  }
+
+function updateNextAdzanFixed(timings) {
+    if (!timings) return;
+    const now = new Date();
+    const curMin = now.getHours() * 60 + now.getMinutes();
+    const list = [
+        { name: 'SUBUH', time: timings.Fajr },
+        { name: 'DZUHUR', time: timings.Dhuhr },
+        { name: 'ASHAR', time: timings.Asr },
+        { name: 'MAGHRIB', time: timings.Maghrib },
+        { name: 'ISYA', time: timings.Isha }
+    ];
+    let next = null;
+    for (const item of list) {
+        if (!item.time) continue;
+        const [h, m] = item.time.split(':').map(Number);
+        if ((h * 60 + m) > curMin) { next = item; break; }
+    }
+    if (!next) next = list[0];
+    const el = document.getElementById('next-adzan') || document.querySelector('[id*="adzan"]');
+    if (el && next) el.textContent = next.name + ' // ' + next.time + ' WIB';
+}
+
+</script>
+
+<div id="jarvis-live-feed" style="position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:rgba(0,25,35,0.75);border:1px solid rgba(0,229,255,0.35);padding:6px 18px;border-radius:4px;font-family:'Courier New',monospace;font-size:12px;color:#00e5ff;letter-spacing:1px;z-index:9999;pointer-events:none;box-shadow:0 0 12px rgba(0,229,255,0.15);">
+    [LIVE FEED] STANDBY // AWAITING COMMAND...
+</div>
+<script>
+setInterval(async () => {
+    try {
+        const r = await fetch('live_feed.json?t=' + Date.now());
+        if (!r.ok) return;
+        const list = await r.json();
+        const el = document.getElementById('jarvis-live-feed');
+        if (el && list && list.length > 0) {
+            el.textContent = '[LIVE FEED] ' + list[0].time + ' // CMD: ' + list[0].cmd + ' // USER: ' + list[0].user.toUpperCase();
+        }
+    } catch (e) {}
+}, 2500);
+</script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+CreateObject("Wscript.Shell").Run """C:\Users\Hype\bot-wa\loop.bat""", 0, False
